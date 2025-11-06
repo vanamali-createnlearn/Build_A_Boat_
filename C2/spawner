@@ -1,0 +1,71 @@
+-- Balanced Team Assignment + Spawn Matching
+-- Place inside ServerScriptService
+
+local TeamsService = game:GetService("Teams")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+
+-- Function to assign a player to a balanced random team
+local function assignToBalancedTeam(player)
+	local teams = TeamsService:GetChildren()
+	if #teams == 0 then
+		warn("No teams available in the Teams folder!")
+		return
+	end
+
+	-- Count how many players are in each team
+	local teamCounts = {}
+	local lowestCount = math.huge
+
+	for _, team in ipairs(teams) do
+		if team:IsA("Team") then
+			local count = #team:GetPlayers()
+			teamCounts[team] = count
+			if count < lowestCount then
+				lowestCount = count
+			end
+		end
+	end
+
+	-- Gather all teams with the lowest player count
+	local leastTeams = {}
+	for team, count in pairs(teamCounts) do
+		if count == lowestCount then
+			table.insert(leastTeams, team)
+		end
+	end
+
+	-- Randomly choose one from the least-filled teams
+	if #leastTeams > 0 then
+		local chosenTeam = leastTeams[math.random(1, #leastTeams)]
+		player.Team = chosenTeam
+		print(player.Name .. " assigned to team: " .. chosenTeam.Name)
+
+		-- Look for a SpawnLocation named the same as the team
+		local spawn = Workspace:FindFirstChild(chosenTeam.Name)
+		if spawn and spawn:IsA("SpawnLocation") then
+			player.RespawnLocation = spawn
+		else
+			warn("No spawn found named '" .. chosenTeam.Name .. "' for player " .. player.Name)
+		end
+	else
+		warn("No valid team found to assign " .. player.Name)
+	end
+end
+
+-- Assign when player joins
+Players.PlayerAdded:Connect(function(player)
+	assignToBalancedTeam(player)
+end)
+
+-- Ensure that when the player respawns, they use the correct spawn
+Players.PlayerAdded:Connect(function(player)
+	player.CharacterAdded:Connect(function(character)
+		if player.Team and Workspace:FindFirstChild(player.Team.Name) then
+			local spawn = Workspace:FindFirstChild(player.Team.Name)
+			if spawn:IsA("SpawnLocation") then
+				player.RespawnLocation = spawn
+			end
+		end
+	end)
+end)
