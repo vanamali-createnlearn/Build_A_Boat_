@@ -1,0 +1,30 @@
+local damage = 20
+local debounceTime = 1.5 -- seconds before player can be damaged again
+
+local part = script.Parent
+local debounceTable = {} -- stores players currently on cooldown
+
+part.Touched:Connect(function(hit)
+	local character = hit.Parent
+	if not character then return end
+
+	local humanoid = character:FindFirstChild("Humanoid")
+	if not humanoid then return end
+
+	local player = game.Players:GetPlayerFromCharacter(character)
+	if not player then return end
+
+	-- Check debounce
+	if debounceTable[player] then return end
+
+	-- Apply damage
+	humanoid:TakeDamage(damage)
+
+	-- Activate debounce
+	debounceTable[player] = true
+
+	-- Remove debounce after delay
+	task.delay(debounceTime, function()
+		debounceTable[player] = nil
+	end)
+end)
